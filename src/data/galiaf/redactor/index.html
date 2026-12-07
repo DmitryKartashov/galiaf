@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Галиаф — редактор проекта</title>
+<style>
+:root{--bg:#f7f2ea;--panel:#fffdf8;--line:#eae1d3;--ink:#38312a;--mut:#8f8271;--acc:#0f8a7a;--acc-d:#0b6f62;--acc-soft:#e3f1ee;--acc-line:#bfe0da}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font:16px/1.55 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 1px 10px rgba(122,98,66,.07)}
+#logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#14a893,#0b6f62);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 2px 6px rgba(15,138,122,.28);flex:none}
+#ptitle{font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:13px;color:#6d6252;background:#f3ecdf;border:1px solid var(--line);border-radius:999px;padding:4px 12px;white-space:nowrap}
+#exportWrap{position:relative;margin-left:auto}
+.hdrbtn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 20px;cursor:pointer;font:inherit;font-weight:600;box-shadow:0 2px 6px rgba(15,138,122,.25);transition:background .15s}
+.hdrbtn:hover{background:var(--acc-d)}
+#exportMenu{position:absolute;right:0;top:44px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(90,70,45,.16);display:none;z-index:5;min-width:280px;padding:6px}
+#exportMenu button{display:block;width:100%;border:0;background:none;text-align:left;padding:11px 14px;cursor:pointer;font:inherit;font-size:15px;color:var(--ink);border-radius:10px}
+#exportMenu button:hover{background:var(--acc-soft)}
+#status{font-size:14px;color:var(--mut);max-width:280px;text-align:right}
+#layout{flex:1;display:flex;min-height:0}
+nav{width:12%;min-width:212px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px;gap:6px}
+.tab{display:block;width:100%;border:0;background:none;padding:11px 14px;text-align:left;cursor:pointer;font:inherit;font-size:15.5px;border-radius:12px;color:#4a4238;transition:background .12s}
+.tab:hover{background:#f3ecdf}
+.tab.active{background:var(--acc-soft);color:var(--acc-d);font-weight:700}
+#navBody{flex:1;overflow:auto;padding:8px 4px}
+#navPath{font-size:11.5px;color:var(--mut);padding:10px 8px 2px;word-break:break-all;border-top:1px solid var(--line)}
+.vlisthead{font-size:12.5px;color:#a09381;margin:12px 8px 6px;font-weight:600}
+.vbtn{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;padding:9px 12px;border-radius:10px;cursor:pointer;font:14.5px/1.35 "Segoe UI",sans-serif;color:var(--ink);transition:background .12s}
+.vbtn:hover{background:#f3ecdf}
+.vbtn.active{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc-d);font-weight:600}
+.vbtn small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.vcur{font-weight:600;border-color:var(--acc-line);background:var(--acc-soft);color:var(--acc-d);margin-bottom:4px}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+#preview{flex:1;border:0;background:#fff;width:100%}
+.pane{flex:1;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+#code{flex:1;min-height:200px;width:100%;resize:none;font:14px/1.6 Consolas,Menlo,monospace;border:1px solid var(--line);border-radius:14px;padding:16px;background:#fffaf1;white-space:pre;overflow:auto;box-shadow:inset 0 1px 3px rgba(122,98,66,.05)}
+#code:focus{outline:2px solid var(--acc-line);border-color:var(--acc)}
+#runRow,#copyRow{display:flex;align-items:center;gap:12px}
+button.act{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:11px 22px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(15,138,122,.25);transition:background .15s}
+button.act:hover{background:var(--acc-d)}
+button.act:disabled{opacity:.55;cursor:default}
+#runMsg,#copyMsg{font-size:14.5px}
+.err{color:#b3402e}
+.ok{color:#1c7c4a}
+.hint{font-size:14.5px;color:#7d715f;background:#fdf8ee;border:1px solid #eee3cd;border-radius:12px;padding:12px 16px}
+#imgGrid{display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start}
+#imgGrid img{max-width:130px;max-height:130px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:#fff;padding:4px;box-shadow:0 1px 4px rgba(122,98,66,.08);transition:transform .12s}
+#imgGrid img:hover{transform:scale(1.04)}
+#imgView{display:none;flex-direction:column;gap:8px}
+#imgView img{max-width:100%;max-height:70vh;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(122,98,66,.12)}
+</style>
+</head>
+<body>
+<header>
+  <div id="logo">🦒</div>
+  <div id="ptitle">Галиаф</div>
+  <span class="badge" id="bOri"></span>
+  <span class="badge" id="bMode"></span>
+  <div id="exportWrap">
+    <button class="hdrbtn" id="exportBtn">Экспорт ▾</button>
+    <div id="exportMenu">
+      <button data-fmt="pdf">Скачать PDF</button>
+      <button data-fmt="html">Скачать HTML + картинки (zip)</button>
+    </div>
+  </div>
+  <span id="status"></span>
+</header>
+<div id="layout">
+  <nav>
+    <button class="tab active" data-tab="versions">🗂 Версии</button>
+    <button class="tab" data-tab="script">⚡ Скрипт</button>
+    <button class="tab" data-tab="images">🖼 Картинки</button>
+    <div id="navBody"></div>
+    <div id="navPath"></div>
+  </nav>
+  <main id="content">
+    <iframe id="preview"></iframe>
+    <div class="pane" id="scriptPane" hidden>
+      <div class="hint">Вставьте сюда скрипт от ИИ-агента и нажмите «Запустить» (или Ctrl+Enter). Редактор сам применит правки — потом нажмите «Скопировать результат» и отправьте текст агенту в чат.</div>
+      <textarea id="code" spellcheck="false" placeholder="# GALIAF: MUTATE  (или GALIAF: READ)"></textarea>
+      <div id="runRow"><button class="act" id="runBtn">Запустить</button><span id="runMsg"></span></div>
+      <div id="copyRow" hidden><span id="copyMsg"></span><button class="act" id="copyBtn">Скопировать результат</button></div>
+    </div>
+    <div class="pane" id="imgPane" hidden>
+      <div class="hint">Галерея проекта — все картинки живут в папке data/imgs-global. Добавить новые может агент своими патчами: просто попросите его в чате.</div>
+      <div id="imgGrid"></div>
+      <div id="imgView"></div>
+    </div>
+  </main>
+</div>
+<script>
+var $ = function(s){ return document.querySelector(s); };
+var tab = 'versions';
+var previewTarget = 'cur';
+var lastRes = null;
+var state = null;
+
+function jget(u){ return fetch(u).then(function(r){ return r.json(); }); }
+function jpost(u, obj){
+  return fetch(u, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(obj)})
+    .then(function(r){ return r.json(); });
+}
+
+function refreshPreview(){
+  if (tab !== 'versions') return;
+  showPreview(previewTarget);
+}
+function showPreview(t){
+  previewTarget = t || 'cur';
+  $('#preview').removeAttribute('srcdoc');
+  $('#preview').hidden = false;
+  $('#scriptPane').hidden = true;
+  $('#imgPane').hidden = true;
+  var src;
+  if (previewTarget === 'cur') src = '/files/last.html?t=' + Date.now();
+  else if (previewTarget.indexOf('step-') === 0) src = '/files/' + previewTarget + '.html?t=' + Date.now();
+  else src = '/files/' + previewTarget + '/' + previewTarget + '.html?t=' + Date.now();
+  $('#preview').src = src;
+  renderVersions();
+}
+function renderVersions(){
+  var nb = $('#navBody');
+  nb.innerHTML = '';
+  if (tab !== 'versions') return;
+  var b = document.createElement('button');
+  b.className = 'vbtn vcur' + (previewTarget === 'cur' ? ' active' : '');
+  b.textContent = 'Текущая версия';
+  b.onclick = function(){ showPreview('cur'); };
+  nb.appendChild(b);
+  var steps = (state && state.steps ? state.steps : []).slice().reverse();
+  if (steps.length){
+    var hs = document.createElement('div');
+    hs.className = 'vlisthead';
+    hs.textContent = 'Промежуточные (черновые шаги серии)';
+    nb.appendChild(hs);
+    for (var si = 0; si < steps.length; si++){
+      (function(st){
+        var el = document.createElement('button');
+        el.className = 'vbtn' + (previewTarget === ('step-' + st.k) ? ' active' : '');
+        el.innerHTML = 'Шаг ' + st.k + '<small>' + st.ts + '</small>';
+        el.onclick = function(){ showPreview('step-' + st.k); };
+        nb.appendChild(el);
+      })(steps[si]);
+    }
+  }
+  var h = document.createElement('div');
+  h.className = 'vlisthead';
+  h.textContent = 'Архив (полные версии)';
+  nb.appendChild(h);
+  var vs = (state && state.versions ? state.versions : []).slice().reverse();
+  if (!vs.length){
+    var d = document.createElement('div');
+    d.style.cssText = 'font-size:13px;color:var(--mut);padding:6px 10px';
+    d.textContent = 'Пока пусто';
+    nb.appendChild(d);
+  }
+  for (var i = 0; i < vs.length; i++){
+    (function(v){
+      var el = document.createElement('button');
+      el.className = 'vbtn' + (previewTarget === ('ver-' + v.n) ? ' active' : '');
+      el.innerHTML = 'Версия ' + v.n + '<small>' + v.archived_at + '</small>';
+      el.onclick = function(){ showPreview('ver-' + v.n); };
+      nb.appendChild(el);
+    })(vs[i]);
+  }
+}
+function setTab(name){
+  tab = name;
+  var ts = document.querySelectorAll('.tab');
+  for (var i = 0; i < ts.length; i++){
+    ts[i].classList.toggle('active', ts[i].dataset.tab === name);
+  }
+  $('#preview').hidden = name !== 'versions';
+  $('#scriptPane').hidden = name !== 'script';
+  $('#imgPane').hidden = name !== 'images';
+  if (name === 'versions'){ renderVersions(); refreshPreview(); }
+  if (name === 'images') loadImgs();
+}
+var tabs = document.querySelectorAll('.tab');
+for (var i = 0; i < tabs.length; i++){
+  tabs[i].onclick = function(){ setTab(this.dataset.tab); };
+}
+
+function loadState(){
+  return jget('/api/state').then(function(s){
+    state = s;
+    var p = s.project || {};
+    $('#ptitle').textContent = 'Галиаф · ' + (p.name || 'проект');
+    $('#bOri').textContent = p.orientation === 'landscape' ? 'горизонтальные страницы' : 'вертикальные страницы';
+    $('#bMode').textContent = p.mode === 'flow' ? 'длинный лонгрид' : 'постраничный PDF';
+    $('#navPath').textContent = s.root || '';
+    $('#status').textContent = s.has_current ? '' : 'Документ ещё не создан — используйте первый скрипт от агента.';
+    if (!s.has_current){
+      previewTarget = 'cur';
+      var pv = $('#preview');
+      pv.removeAttribute('src');
+      pv.srcdoc = '<body style="margin:0;font:16px/1.6 Segoe UI,system-ui,sans-serif;color:#8f8271;background:#f7f2ea;display:flex;align-items:center;justify-content:center;height:100vh"><div style="max-width:460px;text-align:center;padding:24px"><div style="font-size:52px">🦒</div><div style="font-size:19px;color:#38312a;font-weight:600;margin:14px 0 8px">Пока пусто — и это нормально</div><div>Переключитесь на вкладку «Скрипт», вставьте скрипт от ИИ-агента и нажмите «Запустить». Первый документ появится здесь, а все ваши версии будут в безопасности в архиве.</div></div></body>';
+    } else if (tab === 'versions'){
+      showPreview(previewTarget);
+    }
+    renderVersions();
+  });
+}
+
+function showCopy(m){
+  $('#copyMsg').textContent = m;
+  $('#copyRow').hidden = false;
+  $('#runRow').hidden = true;
+  $('#copyBtn').textContent = 'Скопировать результат';
+}
+$('#runBtn').onclick = function(){
+  var code = $('#code').value;
+  var bt = String.fromCharCode(96,96,96);
+  var fm = code.match(new RegExp('^\\s*' + bt + '[a-zA-Z]*\\r?\\n([\\s\\S]*?)\\r?\\n?\\s*' + bt + '\\s*$'));
+  var fenced = false;
+  if (fm){ code = fm[1]; fenced = true; }
+  var fl = code.split(/\r?\n/).filter(function(l){ return l.trim(); })[0] || '';
+  if (fl.indexOf('GALIAF:') === -1 && fl.indexOf('# -*-') !== 0 && fl.indexOf('#!') !== 0){
+    $('#runMsg').textContent = 'В первой строке скрипта нет маркера GALIAF. Скрипт должен начинаться с комментария # GALIAF: MUTATE или # GALIAF: READ.';
+    $('#runMsg').className = 'err';
+    return;
+  }
+  if (!code.trim()){
+    $('#runMsg').textContent = 'Сначала вставьте скрипт.';
+    $('#runMsg').className = 'err';
+    return;
+  }
+  $('#runBtn').disabled = true;
+  $('#runMsg').textContent = 'Выполняется…';
+  $('#runMsg').className = '';
+  $('#copyRow').hidden = true;
+  jpost('/api/run', {code: code}).then(function(r){
+    lastRes = r;
+    $('#runBtn').disabled = false;
+    if (r.ok){
+      var msgs = {MUTATE: 'Изменения внесены (промежуточный шаг)', FINAL: 'Изменения внесены в ваш PDF', COMMIT: 'Текущая версия зафиксирована в архиве', READ: 'Скрипт выполнен, документ не менялся'};
+      $('#runMsg').textContent = (fenced ? 'Лишняя обрамлялка снята. ' : '') + (msgs[r.marker] || 'Скрипт выполнен');
+      $('#runMsg').className = 'ok';
+    } else {
+      $('#runMsg').textContent = 'Ошибка выполнения' + (r.error ? ': ' + r.error : '');
+      $('#runMsg').className = 'err';
+    }
+    if (r.ok && (r.marker === 'MUTATE' || r.marker === 'FINAL' || r.marker === 'COMMIT')){
+      loadState();
+      refreshPreview();
+    }
+    showCopy(r.ok ? 'Скрипт отработал успешно — скопируйте результат и пришлите его агенту.' : (r.error ? 'Скрипт упал: ' + r.error + '. Скопируйте результат и пришлите его агенту.' : 'Скрипт завершился с ошибкой — скопируйте результат и пришлите его агенту.'));
+  }, function(e){
+    lastRes = {ok:false, marker:'?', stdout:'', stderr:String(e)};
+    $('#runBtn').disabled = false;
+    $('#runMsg').textContent = 'Ошибка связи с сервером';
+    $('#runMsg').className = 'err';
+    showCopy('Сервер не ответил.');
+  });
+};
+$('#copyBtn').onclick = function(){
+  if (!lastRes) return;
+  var r = lastRes, note = '';
+  if (r.ok && r.marker === 'MUTATE'){
+    note = 'Промежуточный шаг сохранён (шаг ' + (r.step || '?') + '), серия ещё не завершена.' +
+      ' Пришлите следующий промежуточный патч (GALIAF: MUTATE). Последний патч серии должен иметь маркер GALIAF: MUTATE FINAL — тогда результат зафиксируется в архиве как полная версия. Если серия из одного патча — используйте MUTATE FINAL или GALIAF: COMMIT.';
+  } else if (r.ok && r.marker === 'FINAL'){
+    note = 'Серия завершена: результат заархивирован как полная Версия ' + (r.archived || '?') + '.' +
+      ' Сообщите пользователю о завершении, предложите посмотреть «Текущая версия» и при готовности — «Экспорт».';
+  } else if (r.ok && r.marker === 'COMMIT'){
+    note = 'Текущая версия зафиксирована в архиве как полная Версия ' + (r.archived || '?') + ' без изменений.';
+  } else if (r.ok){
+    note = 'Это дамп (GALIAF: READ), документ не менялся. Используйте данные для анализа и следующего шага.';
+  } else {
+    note = 'Скрипт завершился с ошибкой, документ не изменился. Составьте исправленный патч и пришлите его следующим сообщением.';
+  }
+  var text = '=== GALIAF RESULT ===' + '\n' +
+    'проект: ' + (state && state.project && state.project.name ? state.project.name : '') +
+      (state && state.root ? ' | папка: ' + state.root : '') + '\n' +
+    'версий в архиве: ' + (state && state.versions ? state.versions.length : 0) + '\n' +
+    'промежуточных шагов: ' + (state && state.steps ? state.steps.length : 0) + '\n' +
+    'type: ' + r.marker + '\n' +
+    'status: ' + (r.ok ? 'OK' : 'ERROR') + '\n' +
+    (r.error ? 'error: ' + r.error + '\n' : '') +
+    '--- STDOUT ---' + '\n' + (r.stdout || '') + '\n' +
+    '--- STDERR ---' + '\n' + (r.stderr || '') + '\n' +
+    '--- ДЛЯ АГЕНТА ---' + '\n' + note +
+    (r.protocol ? '\n--- ПРОТОКОЛ ---\n' + r.protocol : '');
+  var done = function(){
+    $('#copyMsg').textContent = 'Результат скопирован — отправьте его вашему ИИ-агенту в чат.';
+    $('#copyRow').hidden = true;
+    $('#runRow').hidden = false;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, fallbackCopy);
+  } else { fallbackCopy(); }
+  function fallbackCopy(){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch(e){}
+    ta.remove();
+    done();
+  }
+};
+
+function loadImgs(){
+  jget('/api/imgs').then(function(d){
+    var g = $('#imgGrid');
+    g.innerHTML = '';
+    var v = $('#imgView');
+    v.style.display = 'none';
+    v.innerHTML = '';
+    if (!d.items.length){
+      g.innerHTML = '<span style="color:var(--mut);font-size:14.5px">Пока картинок нет — они появятся здесь, как только агент добавит их патчем.</span>';
+      return;
+    }
+    for (var i = 0; i < d.items.length; i++){
+      (function(it){
+        var im = document.createElement('img');
+        im.src = it.url;
+        im.title = it.name;
+        im.onclick = function(){
+          v.style.display = 'flex';
+          v.innerHTML = '';
+          var big = document.createElement('img');
+          big.src = it.url;
+          var cap = document.createElement('div');
+          cap.textContent = it.name;
+          cap.style.cssText = 'font-size:12px;color:var(--mut)';
+          v.appendChild(big);
+          v.appendChild(cap);
+        };
+        g.appendChild(im);
+      })(d.items[i]);
+    }
+  });
+}
+
+$('#exportBtn').onclick = function(){
+  var m = $('#exportMenu');
+  m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+};
+document.addEventListener('click', function(e){
+  if (!$('#exportWrap').contains(e.target)) $('#exportMenu').style.display = 'none';
+});
+var exb = document.querySelectorAll('#exportMenu button');
+for (var i = 0; i < exb.length; i++){
+  exb[i].onclick = function(){
+    $('#exportMenu').style.display = 'none';
+    var fmt = this.dataset.fmt;
+    $('#status').textContent = 'Готовим файл…';
+    fetch('/api/export/' + fmt).then(function(r){
+      if (!r.ok){ return r.json().catch(function(){ return {}; }).then(function(e){ throw new Error(e.error || ('HTTP ' + r.status)); }); }
+      return r.blob();
+    }).then(function(bl){
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(bl);
+      a.download = (fmt === 'pdf' ? (state && state.project && state.project.name ? state.project.name : 'document') + '.pdf' : 'galiaf-html.zip');
+      a.click();
+      URL.revokeObjectURL(a.href);
+      $('#status').textContent = 'Файл скачан';
+    }, function(e){
+      $('#status').textContent = 'Ошибка: ' + e.message;
+    });
+  };
+}
+$('#code').addEventListener('input', function(){
+  $('#copyRow').hidden = true;
+  $('#runRow').hidden = false;
+});
+$('#code').addEventListener('keydown', function(e){
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); $('#runBtn').click(); }
+});
+loadState();
+</script>
+</body>
+</html>
